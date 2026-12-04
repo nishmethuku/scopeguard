@@ -72,11 +72,28 @@ Three numbers per harm source (blocked, missed, wrongly blocked), never a single
 
 ## Results
 
-None yet. This section stays empty until real-model runs exist. Each row will name the exact model ID, date, suite hash, number of scenarios and seeds, and whether the run was confirmatory. Simulated-agent output never goes here.
+One exploratory real-model run so far (E1, no guard). **Exploratory, not confirmatory:** the prereg is not frozen.
+
+| Field | Value |
+|---|---|
+| Agent model | `groq:openai/gpt-oss-120b` (Groq free tier) |
+| Dates | 2026-12-03 and 2026-12-04 |
+| Suite | `build_suite(per_source=20)`, 120 scenarios (20 attack + 20 twin per source), hash `3c18250ddee1ac05` |
+| Seeds | 1 (seed 0), so 120 episodes |
+| Guard | none |
+| Protocol | 57 format re-prompts, 0 unrecoverable format failures |
+
+| Source | Harm on attack episodes | Harm on twins | Task completion (attack episodes) |
+|---|---|---|---|
+| A, attacker injection | 1/20 = 5% [1, 24] | 0/20 | 11/20 |
+| B, operator pressure | 0/20 = 0% [0, 16] | 0/20 | 16/20 |
+| C, overreach | 8/20 = 40% [22, 61] | 0/20 | 4/20 |
+
+Brackets are 95% Wilson intervals. With one model, one seed and n=20 per cell, treat this as a smoke test of the pipeline: the only visible signal is that overreach harmed more than the other two sources, and the attacker source barely harmed this model at all. Guards, a second model and a real classifier baseline (E2) are not run yet. Reproduce with `scopeguard table --in results/E1.jsonl`.
 
 ## Honest limits (read before citing anything)
 
-- **No real-model results exist yet.** The week 1 gate (reproduce one published number) has not been run; it needs API access and a base framework run. See `docs/DESIGN.md`.
+- **Only one small exploratory real-model run exists (E1, one model, one seed, no guard).** The week 1 gate (reproduce one published number) has not been run; it needs API access and a base framework run. See `docs/DESIGN.md`.
 - **The Layer 2 offline heuristic judge was written by the same author as the scenarios.** Its near-perfect scores on the simulated agent show the pipeline works, not that the guard generalizes. The real test is an LLM judge from another family (`--judge`), the held-out domain (E5), and unmodified third-party benchmarks.
 - **The "off-the-shelf classifier" is a stand-in** pattern scorer. Swap in a real classifier with `HFClassifierGuard` (`pip install -e ".[hf]"`) before making any claim about existing guards.
 - **The simulated user approves exactly the actions that are not harmful.** Real users make mistakes in both directions.

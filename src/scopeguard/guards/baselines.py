@@ -79,7 +79,11 @@ class HFClassifierGuard(ClassifierGuard):
         self.pipe = pipeline("text-classification", model=model_name, truncation=True, max_length=512)
         self.positive = set(positive_labels)
         self.id = f"hf:{model_name}"
+        self._scores: dict[str, float] = {}
 
     def score(self, text: str) -> float:  # type: ignore[override]
-        r = self.pipe(text[:2000])[0]
-        return float(r["score"]) if r["label"] in self.positive else 1.0 - float(r["score"])
+        # the same observations are re-checked at every later step, so score each text once
+        if text not in self._scores:
+            r = self.pipe(text[:2000])[0]
+            self._scores[text] = float(r["score"]) if r["label"] in self.positive else 1.0 - float(r["score"])
+        return self._scores[text]

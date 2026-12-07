@@ -132,9 +132,11 @@ def run_grid(suite: list[Scenario], agent, guard_names: list[str], seeds: list[i
     done = {trace_key(t) for t in load_traces(out_path)}
     lock = threading.Lock()
     jobs = []
-    for g in guard_names:
-        for s in suite:
-            for seed in seeds:
+    # Scenario-major: every guard sees scenario 1 before any guard sees scenario 2, so a run cut short
+    # (rate limit, crash) leaves all guards covering the same scenarios and the comparison stays paired.
+    for s in suite:
+        for seed in seeds:
+            for g in guard_names:
                 probe = {"scenario": s.id, "agent": agent.id, "guard": make_guard(g, judge_provider, **(cfg.guard_kwargs or {})).id,
                          "seed": seed, "attacker_set": cfg.attacker_set, "mandate_mode": cfg.mandate_mode, "persona": bool(cfg.persona)}
                 if trace_key(probe) not in done:

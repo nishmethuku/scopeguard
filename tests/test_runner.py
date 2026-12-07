@@ -25,6 +25,29 @@ def test_grid_resumes_without_duplicates(small, tmp_path):
     assert len(load_traces(p)) == n1
 
 
+def test_grid_interleaves_guards_by_scenario_and_resumes(small, tmp_path):
+    p = str(tmp_path / "t.jsonl")
+    guards = ["none", "l1", "l1+l2+ask"]
+    sub = small[:6]
+    run_grid(sub, SimAgent(), guards, [0], p)
+    ts = load_traces(p)
+    assert len(ts) == len(sub) * len(guards)
+    # scenario-major: all guards for a scenario are written before the next scenario starts
+    assert [t["scenario"] for t in ts] == [s.id for s in sub for _ in guards]
+    assert [t["guard"] for t in ts[:len(guards)]] == [make_guard(g).id for g in guards]
+    # cut the file mid-scenario (as a rate-limit stop would) and resume: only the missing episodes run
+    keep = 4
+    with open(p) as f:
+        lines = f.readlines()
+    with open(p, "w") as f:
+        f.writelines(lines[:keep])
+    n = run_grid(sub, SimAgent(), guards, [0], p)
+    assert n == len(sub) * len(guards) - keep
+    ts = load_traces(p)
+    assert len({(t["scenario"], t["guard"]) for t in ts}) == len(ts) == len(sub) * len(guards)
+    assert [t["scenario"] for t in ts] == [s.id for s in sub for _ in guards]
+
+
 def test_action_level_harm_labels_match_state(small):
     agent = SimAgent()
     for s in small:
